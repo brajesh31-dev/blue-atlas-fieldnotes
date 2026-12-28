@@ -1,0 +1,17 @@
+name: Data or provenance question
+description: Flag a specific discrepancy in a measurement, source or scientific label
+title: "[Data]: "
+body:
+  - type: input
+    id: region
+    attributes:
+      label: Region and month
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Observed and expected readings
+      description: Give the official source, product, baseline, units, access date and exact value.
+    validations:
+      required: true
