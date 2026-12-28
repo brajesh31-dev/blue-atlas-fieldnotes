@@ -1,0 +1,16 @@
+name: Reproducible app issue
+description: Report a rendering, interaction, or accessibility problem
+title: "[Bug]: "
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Include browser, viewport, steps, expected and actual result. Do not include secrets or private data.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Relevant evidence
+      description: Optional safe screenshot description or error text.
