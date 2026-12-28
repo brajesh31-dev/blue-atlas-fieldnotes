@@ -1,0 +1,82 @@
+name: Attach verified Blue Atlas source release
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Exact current main commit
+        required: true
+        type: string
+      attach:
+        description: Attach immutable original-code source ZIP after exact verification
+        required: true
+        default: false
+        type: boolean
+permissions:
+  contents: read
+concurrency:
+  group: blue-atlas-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && inputs.expected_sha == github.sha
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact hosted gates and deterministic local archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$EXPECTED_SHA"
+          for workflow in pages.yml codeql.yml; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$EXPECTED_SHA&status=success&per_page=10" --jq '.workflow_runs[] | select(.conclusion=="success") | .id' | grep -Eq '^[0-9]+$'
+          done
+          npm test
+          git archive --format=zip --prefix=blue-atlas-fieldnotes/ "$EXPECTED_SHA" -o "$RUNNER_TEMP/blue-atlas-first.zip"
+          git archive --format=zip --prefix=blue-atlas-fieldnotes/ "$EXPECTED_SHA" -o "$RUNNER_TEMP/blue-atlas-second.zip"
+          cmp "$RUNNER_TEMP/blue-atlas-first.zip" "$RUNNER_TEMP/blue-atlas-second.zip"
+  attach:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && inputs.expected_sha == github.sha && inputs.attach
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Attach new immutable original source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$EXPECTED_SHA"
+          for workflow in pages.yml codeql.yml; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$EXPECTED_SHA&status=success&per_page=10" --jq '.workflow_runs[] | select(.conclusion=="success") | .id' | grep -Eq '^[0-9]+$'
+          done
+          if gh release view v0.1.0 >/dev/null 2>"$RUNNER_TEMP/release-check.err"; then
+            echo 'Existing immutable release; stop' >&2; exit 1
+          fi
+          grep -Eq 'release not found|HTTP 404' "$RUNNER_TEMP/release-check.err"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.1.0" >/dev/null 2>"$RUNNER_TEMP/tag-check.err"; then
+            echo 'Existing tag; stop' >&2; exit 1
+          fi
+          grep -q 'HTTP 404' "$RUNNER_TEMP/tag-check.err"
+          mkdir "$RUNNER_TEMP/blue-atlas-release"
+          git archive --format=zip --prefix=blue-atlas-fieldnotes/ "$EXPECTED_SHA" -o "$RUNNER_TEMP/blue-atlas-release/blue-atlas-fieldnotes-v0.1.0.zip"
+          cd "$RUNNER_TEMP/blue-atlas-release"
+          sha256sum blue-atlas-fieldnotes-v0.1.0.zip > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          gh release create v0.1.0 blue-atlas-fieldnotes-v0.1.0.zip SHA256SUMS --target "$EXPECTED_SHA" --title "Blue Atlas Fieldnotes v0.1.0 — Pacific Observation Journal" --notes "Original educational static application source, documented public NOAA observations, separate credited NASA facts and verified hosted Pages project. No npm package, registry publication or official hackathon submission."
