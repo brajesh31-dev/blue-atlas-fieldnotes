@@ -76,7 +76,5 @@ jobs:
           grep -q 'HTTP 404' "$RUNNER_TEMP/tag-check.err"
           mkdir "$RUNNER_TEMP/blue-atlas-release"
           git archive --format=zip --prefix=blue-atlas-fieldnotes/ "$EXPECTED_SHA" -o "$RUNNER_TEMP/blue-atlas-release/blue-atlas-fieldnotes-v0.1.0.zip"
-          cd "$RUNNER_TEMP/blue-atlas-release"
-          sha256sum blue-atlas-fieldnotes-v0.1.0.zip > SHA256SUMS
-          sha256sum -c SHA256SUMS
-          gh release create v0.1.0 blue-atlas-fieldnotes-v0.1.0.zip SHA256SUMS --target "$EXPECTED_SHA" --title "Blue Atlas Fieldnotes v0.1.0 — Pacific Observation Journal" --notes "Original educational static application source, documented public NOAA observations, separate credited NASA facts and verified hosted Pages project. No npm package, registry publication or official hackathon submission."
+          (cd "$RUNNER_TEMP/blue-atlas-release" && sha256sum blue-atlas-fieldnotes-v0.1.0.zip > SHA256SUMS && sha256sum -c SHA256SUMS)
+          gh release create v0.1.0 "$RUNNER_TEMP/blue-atlas-release/blue-atlas-fieldnotes-v0.1.0.zip" "$RUNNER_TEMP/blue-atlas-release/SHA256SUMS" --repo "$GITHUB_REPOSITORY" --target "$EXPECTED_SHA" --title "Blue Atlas Fieldnotes v0.1.0 — Pacific Observation Journal" --notes "Original educational static application source, documented public NOAA observations, separate credited NASA facts and verified hosted Pages project. No npm package, registry publication or official hackathon submission."
