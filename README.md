@@ -97,4 +97,6 @@ Original source and visual graphics were created for this application. NOAA meas
 
 ## License and sources
 
-Original software is licensed under [MIT](LICENSE). NOAA observations and the two NASA reported factual aggregates retain their own official source attribution; see [NOTICE](NOTICE.md) and [data provenance](docs/DATA.md). The production route is planned at [GitHub Pages](https://brajesh31-dev.github.io/blue-atlas-fieldnotes/); deployment is independently verified before a live claim.
+Original software is licensed under [MIT](LICENSE). NOAA observations and the two NASA reported factual aggregates retain their own official source attribution; see [NOTICE](NOTICE.md) and [data provenance](docs/DATA.md). The [live GitHub Pages explorer](https://brajesh31-dev.github.io/blue-atlas-fieldnotes/) was independently verified HTTP 200, its canonical and sitemap match, and the public JSON bytes match the reviewed 216 observations. Hosted [ten width/motion combinations and error recovery](https://github.com/brajesh31-dev/blue-atlas-fieldnotes/actions/runs/52199957894) and [CodeQL](https://github.com/brajesh31-dev/blue-atlas-fieldnotes/actions/runs/52199957702) succeeded at original deployment source `5a4bd849358bbcac89ec80f07317a539126d30d4`. Subsequent source-only documentation changes require their own verification.
+
+The optional versioned GitHub source ZIP is separate from deployment; no npm package or paid hosting is required, and no release is asserted until its contents, tag and checksums are independently verified.
